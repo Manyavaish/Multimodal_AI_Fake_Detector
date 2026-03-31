@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lightweight AI Text Detector</title>
+    <style>
+      :root {
+        --bg: #f4efe7;
+        --panel: rgba(255, 252, 247, 0.88);
+        --card: #fffaf2;
+        --ink: #182028;
+        --muted: #56606d;
+        --accent: #bd4f2d;
+        --accent-dark: #913717;
+        --line: rgba(24, 32, 40, 0.1);
+        --good: #1f7a4d;
+        --warn: #9a6a12;
+        --bad: #a33228;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Georgia, "Times New Roman", serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, rgba(189, 79, 45, 0.18), transparent 28%),
+          radial-gradient(circle at right 20%, rgba(34, 109, 145, 0.14), transparent 22%),
+          linear-gradient(135deg, #efe5d6 0%, #f8f4ee 45%, #ece1d2 100%);
+        padding: 32px 18px;
+      }
+
+      .shell {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+
+      .hero {
+        display: grid;
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+
+      .eyebrow {
+        margin: 0;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        font: 600 0.74rem/1.4 Arial, sans-serif;
+        color: var(--accent-dark);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2.4rem, 5vw, 4.4rem);
+        line-height: 0.95;
+        max-width: 10ch;
+      }
+
+      .hero p {
+        margin: 0;
+        max-width: 58ch;
+        color: var(--muted);
+        font: 400 1.05rem/1.7 Arial, sans-serif;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 22px;
+      }
+
+      .panel {
+        backdrop-filter: blur(10px);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 26px;
+        box-shadow: 0 18px 60px rgba(65, 45, 28, 0.1);
+      }
+
+      .composer {
+        padding: 22px;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 320px;
+        resize: vertical;
+        padding: 18px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.72);
+        color: var(--ink);
+        font: 400 1rem/1.7 Arial, sans-serif;
+      }
+
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 14px;
+        flex-wrap: wrap;
+      }
+
+      .meta {
+        color: var(--muted);
+        font: 600 0.92rem/1.4 Arial, sans-serif;
+      }
+
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 14px 22px;
+        background: var(--accent);
+        color: white;
+        font: 700 0.95rem/1 Arial, sans-serif;
+        cursor: pointer;
+        transition: transform 120ms ease, background 120ms ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        background: var(--accent-dark);
+      }
+
+      .results {
+        padding: 22px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .stat-card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 18px;
+      }
+
+      .label {
+        margin: 0 0 8px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        font: 700 0.72rem/1.3 Arial, sans-serif;
+      }
+
+      .big {
+        margin: 0;
+        font-size: 2rem;
+      }
+
+      .tone-good {
+        color: var(--good);
+      }
+
+      .tone-warn {
+        color: var(--warn);
+      }
+
+      .tone-bad {
+        color: var(--bad);
+      }
+
+      ul {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+        font: 400 0.98rem/1.7 Arial, sans-serif;
+      }
+
+      .signals {
+        display: grid;
+        gap: 10px;
+      }
+
+      .signal {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+        font: 400 0.95rem/1.5 Arial, sans-serif;
+      }
+
+      .signal:last-child {
+        border-bottom: 0;
+      }
+
+      .placeholder {
+        color: var(--muted);
+        font: 400 0.98rem/1.7 Arial, sans-serif;
+      }
+
+      @media (max-width: 840px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        textarea {
+          min-height: 240px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <p class="eyebrow">Low-resource detector</p>
+        <h1>AI Text Detection for a weak laptop.</h1>
+        <p>
+          Paste a paragraph and this lightweight detector will inspect rhythm,
+          repetition, vocabulary variety, and other writing signals. It is fast,
+          explainable, and does not rely on large models.
+        </p>
+      </section>
+
+      <section class="layout">
+        <div class="panel composer">
+          <textarea id="textInput" placeholder="Paste at least 30 words here to analyze whether the writing looks more human or more machine-generated."></textarea>
+          <div class="row">
+            <div class="meta" id="wordCounter">0 words</div>
+            <button id="analyzeButton">Analyze text</button>
+          </div>
+        </div>
+
+        <aside class="panel results" id="resultsPanel">
+          <div class="placeholder">
+            Results will appear here after analysis. Longer samples give more stable results.
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script>
+      const textInput = document.getElementById("textInput");
+      const wordCounter = document.getElementById("wordCounter");
+      const analyzeButton = document.getElementById("analyzeButton");
+      const resultsPanel = document.getElementById("resultsPanel");
+
+      function countWords(text) {
+        const words = text.trim().match(/\b[\w']+\b/g);
+        return words ? words.length : 0;
+      }
+
+      function toneClass(probability) {
+        if (probability >= 68) return "tone-bad";
+        if (probability >= 43) return "tone-warn";
+        return "tone-good";
+      }
+
+      function renderSignals(signals) {
+        return Object.entries(signals)
+          .map(([key, value]) => {
+            const label = key.replaceAll("_", " ");
+            return `<div class="signal"><span>${label}</span><strong>${value}</strong></div>`;
+          })
+          .join("");
+      }
+
+      function renderResult(data) {
+        if (data.error) {
+          resultsPanel.innerHTML = `<div class="stat-card"><p class="label">Need more text</p><p>${data.error}</p></div>`;
+          return;
+        }
+
+        resultsPanel.innerHTML = `
+          <div class="stat-card">
+            <p class="label">Verdict</p>
+            <p class="big ${toneClass(data.ai_probability)}">${data.verdict}</p>
+          </div>
+          <div class="stat-card">
+            <p class="label">AI probability</p>
+            <p class="big">${data.ai_probability}%</p>
+            <p class="label">Confidence</p>
+            <p>${data.confidence}%</p>
+          </div>
+          <div class="stat-card">
+            <p class="label">Document stats</p>
+            <p>${data.word_count} words • ${data.sentence_count} sentences</p>
+          </div>
+          <div class="stat-card">
+            <p class="label">Why it thinks that</p>
+            <ul>${data.explanation.map((item) => `<li>${item}</li>`).join("")}</ul>
+          </div>
+          <div class="stat-card">
+            <p class="label">Signals</p>
+            <div class="signals">${renderSignals(data.signals)}</div>
+          </div>
+        `;
+      }
+
+      textInput.addEventListener("input", () => {
+        wordCounter.textContent = `${countWords(textInput.value)} words`;
+      });
+
+      analyzeButton.addEventListener("click", async () => {
+        analyzeButton.disabled = true;
+        analyzeButton.textContent = "Analyzing...";
+
+        try {
+          const response = await fetch("/api/analyze", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ text: textInput.value }),
+          });
+
+          const data = await response.json();
+          renderResult(data);
+        } catch (error) {
+          resultsPanel.innerHTML = `
+            <div class="stat-card">
+              <p class="label">Request failed</p>
+              <p>Could not reach the detector. Start the FastAPI server and try again.</p>
+            </div>
+          `;
+        } finally {
+          analyzeButton.disabled = false;
+          analyzeButton.textContent = "Analyze text";
+        }
+      });
+    </script>
+  </body>
+</html>
